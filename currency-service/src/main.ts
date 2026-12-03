@@ -8,6 +8,16 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
 
+  // The admin panel calls this service from the browser (Currency admin page,
+  // AI Ops health). Explicit CORS_ORIGIN list (comma-separated) when set;
+  // otherwise any origin WITHOUT credentials — auth is a bearer header, so
+  // no ambient credentials are exposed.
+  const origins = String(process.env.CORS_ORIGIN || '')
+    .split(',').map((o) => o.trim()).filter((o) => o && o !== '*');
+  app.enableCors(origins.length
+    ? { origin: origins, credentials: true }
+    : { origin: '*', credentials: false });
+
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
   );
